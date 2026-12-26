@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bingo-buby-v1';
+const CACHE_NAME = 'bingo-buby-v2';
 const APP_FILES = ['./', './index.html', './manifest.json', './service-worker.js', './icon.svg'];
 
 self.addEventListener('install', (event) => {
