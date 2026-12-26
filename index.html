@@ -206,7 +206,7 @@ sharedGame = (() => {
     creating = true; problem = ''; refreshControls();
     try {
       const { sdk, db, auth } = await firebase();
-      const offset = (await sdk.get(sdk.ref(db, '.info/serverTimeOffset'))).val() || 0;
+      const offset = await new Promise((resolve, reject) => sdk.onValue(sdk.ref(db, '.info/serverTimeOffset'), snapshot => resolve(snapshot.val() || 0), reject, { onlyOnce: true }));
       const now = Date.now() + offset;
       const newToken = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
       const initial = { balls: Array.from({ length: 90 }, (_, i) => marked.has(i + 1) ? '1' : '0').join(''), lastNumber: Number(lastDraw.textContent) || 0, revision: 0, epoch: 0, eventType: 'initial', eventNumber: 0, owner: auth.currentUser.uid, createdAt: now, expiresAt: now + 30 * 86400000 };
