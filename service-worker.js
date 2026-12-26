@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bingo-buby-v4';
+const CACHE_NAME = 'bingo-buby-v6';
 const APP_FILES = ['./', './index.html', './manifest.json', './service-worker.js', './icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -7,7 +7,11 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.keys()
+      .then((names) => Promise.all(names.filter((name) => name.startsWith('bingo-buby-v') && name !== CACHE_NAME).map((name) => caches.delete(name))))
+      .then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener('fetch', (event) => {
