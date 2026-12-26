@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#101725" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bingo Buby" />
+  <title>Bingo Buby · Cámara automática</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root{--ink:#f7f8fb;--muted:#a9b2c5;--bg:#0d1422;--panel:#151e30;--line:#2b3a54;--yellow:#ffc857;--blue:#6cb8ff;--green:#65d6a5}*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0}body{overflow:hidden;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif}.topbar{height:74px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;background:#101a2b;border-bottom:1px solid rgba(255,255,255,.08)}.brand h1{font:600 25px Fredoka;margin:0}.topbar-right{display:flex;align-items:center;gap:18px}.last-ball-display{display:flex;align-items:center;gap:10px}.last-ball-display span{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1.2px}.last-ball-display strong{min-width:42px;text-align:center;color:var(--yellow);font:700 36px Fredoka;line-height:1}.settings-button{width:40px;height:40px;border:1px solid #344761;border-radius:10px;background:#202f46;color:#dce7f6;font-size:21px;cursor:pointer}.settings-button:hover{background:#2b3d58;color:var(--yellow)}.main-panel{width:100%;height:calc(100vh - 74px);display:grid;grid-template-columns:minmax(360px,1.08fr) 8px minmax(330px,.92fr);gap:0}.panel{min-width:0;height:100%;background:var(--panel);overflow:hidden}.board-panel{display:grid;place-items:center}.board-wrap{width:100%;height:100%;padding:12px;display:grid;place-items:center;container-type:size}.number-board{display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(9,1fr);gap:clamp(2px,.45vmin,7px);max-width:100%;max-height:100%;overflow:hidden}.number-ball{width:100%;height:100%;border-radius:50%;border:1px solid #344661;background:#18263a;color:#718096;font:600 clamp(12px,2.1vmin,22px) Fredoka;display:grid;place-items:center;box-shadow:inset 0 1px 2px rgba(255,255,255,.04);user-select:none;cursor:pointer;transition:transform .12s,background .12s,color .12s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.number-ball:hover{border-color:var(--blue);color:#e5edf8;transform:translateY(-1px)}.number-ball:focus-visible{outline:3px solid rgba(108,184,255,.45);outline-offset:2px}.number-ball.marked{background:radial-gradient(circle at 31% 21%,#fff7d7 0 4%,#ffe180 7% 26%,#ecab2d 62%,#a55d0e 100%);border-color:#f7ca61;color:#2c2930;box-shadow:inset -3px -4px 6px rgba(93,48,0,.23),0 3px 8px rgba(0,0,0,.3);transform:scale(1.03)}.panel-divider{display:grid;place-items:center;cursor:col-resize;background:var(--bg)}.panel-divider span{width:3px;height:80px;border-radius:10px;background:#344761}.camera-panel{display:grid;grid-template-rows:1fr auto;padding:12px;background:#111b2b}.camera-frame{position:relative;min-height:0;overflow:hidden;border-radius:10px;background:#0a101b;border:1px solid #2c405b;display:grid;place-items:center}.camera-frame video{width:100%;height:100%;display:none;object-fit:cover;transform-origin:center;transition:transform .15s}.camera-frame.active video{display:block}.camera-placeholder{color:#697993;font-size:26px}.camera-placeholder[hidden]{display:none}.camera-fullscreen{position:absolute;right:10px;top:10px;width:36px;height:36px;border:1px solid rgba(255,255,255,.2);border-radius:9px;background:rgba(8,15,26,.7);color:#e7eef9;font-size:20px;cursor:pointer}.camera-fullscreen:hover{background:#2b3d58}.camera-zoom{padding:12px 0 0}.zoom-row{display:flex;align-items:center;gap:8px}.zoom-button{width:36px;height:36px;border:1px solid #344963;border-radius:9px;background:#202f46;color:#dce7f6;font-size:21px;cursor:pointer}.zoom-button:hover{background:#2b3d58}.zoom-row input{flex:1;accent-color:var(--blue)}.zoom-row strong{min-width:32px;color:var(--yellow);font:600 16px Fredoka;text-align:right}.small-label{display:block;margin-bottom:7px;color:var(--blue);font-size:10px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase}.panel.maximized{position:fixed;inset:0;z-index:10;padding:12px;background:#111b2b}.main-panel:has(.maximized){display:block}.main-panel:has(.maximized)>.panel:not(.maximized),.main-panel:has(.maximized)>.panel-divider{display:none}.panel.maximized .camera-frame{height:calc(100vh - 72px)}dialog{width:min(490px,calc(100vw - 28px));border:1px solid #3a4b67;border-radius:16px;background:#172236;color:var(--ink);padding:24px;box-shadow:0 24px 80px rgba(0,0,0,.5)}dialog::backdrop{background:rgba(3,8,15,.72);backdrop-filter:blur(3px)}.dialog-header{display:flex;justify-content:space-between;align-items:flex-start}.dialog-header h2{font:600 25px Fredoka;margin:4px 0 0}.eyebrow{margin:0;color:var(--blue);font-size:10px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase}.close-button{border:0;background:transparent;color:var(--muted);font-size:26px;cursor:pointer}.dialog-section{margin-top:22px}.dialog-label{display:block;margin-bottom:8px;font-size:13px;font-weight:600}.dialog-section select{width:100%;background:#101a2b;color:#dfe8f5;border:1px solid #344761;border-radius:9px;padding:11px 12px;outline:none}.camera-actions{display:flex;gap:8px;margin-top:10px}.primary-button,.secondary-button{border:1px solid transparent;border-radius:9px;padding:10px 13px;font-weight:600;cursor:pointer}.primary-button{background:var(--blue);color:#0c1726}.secondary-button{background:#202f46;border-color:#344963;color:#dce7f6}.secondary-button:hover{background:#2b3d58}.rotation-buttons{display:flex;gap:8px;flex-wrap:wrap}.rotation-status{margin:10px 0 0;color:var(--yellow);font:600 17px Fredoka}.new-game-dialog{width:100%;margin-top:4px}.dialog-message{min-height:18px;margin:12px 0 0;color:var(--muted);font-size:11px}.dialog-message.error{color:#ff9c9c}.toast{position:fixed;left:50%;bottom:18px;z-index:20;transform:translate(-50%,20px);padding:10px 15px;border:1px solid #496283;border-radius:10px;background:#243653;color:#edf4ff;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}.toast.show{opacity:1;transform:translate(-50%,0)}@media (max-width:900px){body{overflow:auto}.topbar{height:66px;padding:0 14px}.brand h1{font-size:22px}.topbar-right{gap:10px}.last-ball-display{gap:6px}.last-ball-display span{font-size:8px}.last-ball-display strong{font-size:30px;min-width:34px}.settings-button{width:36px;height:36px}.main-panel{height:calc(100vh - 66px);min-height:700px;grid-template-columns:1fr;grid-template-rows:minmax(460px,1fr) 8px minmax(360px,1fr)}.panel-divider{cursor:row-resize}.panel-divider span{width:80px;height:3px}.camera-panel{padding:10px}.board-wrap{padding:8px}}@media (max-width:520px){.main-panel{min-height:620px;grid-template-rows:minmax(390px,1fr) 8px minmax(300px,1fr)}.number-ball{font-size:12px}.camera-zoom{padding-top:8px}}
+    @media (max-width:900px) and (orientation:landscape){body{overflow:hidden}.topbar{height:56px;padding:0 14px}.brand h1{font-size:21px}.topbar-right{gap:9px}.last-ball-display strong{font-size:28px}.settings-button{width:34px;height:34px}.main-panel{height:calc(100vh - 56px);min-height:0;grid-template-columns:minmax(0,1.08fr) 8px minmax(0,.92fr);grid-template-rows:none;overflow:hidden}.panel-divider{height:100%;width:auto;cursor:col-resize}.panel-divider span{width:3px;height:72px}.board-wrap{padding:8px}.camera-panel{padding:8px;grid-template-rows:1fr auto}.camera-zoom{padding-top:6px}}
+    .ball-reveal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;pointer-events:none;background:rgba(4,9,18,.5);opacity:0}
+    .ball-reveal[hidden]{display:none}
+    .ball-reveal-ball{width:min(70vmin,440px);height:min(70vmin,440px);border:3px solid #f7ca61;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 31% 21%,#fff7d7 0 4%,#ffe180 7% 26%,#ecab2d 62%,#a55d0e 100%);color:#2c2930;font:600 min(34vmin,210px)/1 Fredoka,system-ui,sans-serif;box-shadow:inset -12px -18px 26px rgba(93,48,0,.24),0 20px 70px rgba(0,0,0,.5);user-select:none}
+    .ball-reveal.show{animation:reveal-backdrop 2s ease both}
+    .ball-reveal.show .ball-reveal-ball{animation:reveal-ball 2s ease both}
+    @keyframes reveal-backdrop{0%,100%{opacity:0}12%,84%{opacity:1}}
+    @keyframes reveal-ball{0%{transform:scale(.35);opacity:0}16%{transform:scale(1.06);opacity:1}24%,82%{transform:scale(1);opacity:1}100%{transform:scale(.8);opacity:0}}
+    @media(prefers-reduced-motion:reduce){.ball-reveal.show,.ball-reveal.show .ball-reveal-ball{animation:none;opacity:1;transform:none}}
+
+    dialog{max-height:calc(100dvh - 24px);overflow-y:auto}
+    [hidden]{display:none!important}
+    .shared-controls{margin-top:20px;padding-top:18px;border-top:1px solid #344761}
+    .shared-controls h3{margin:0 0 8px;font-size:16px}
+    .shared-controls p{font-size:13px;line-height:1.5;margin:8px 0;color:var(--muted)}
+    .shared-controls .error{color:#ffb5a8}
+    .shared-controls input{width:100%;margin:8px 0;padding:10px;border:1px solid #344761;border-radius:8px;background:#101a2b;color:var(--ink);font:16px system-ui}
+    .shared-controls .camera-actions{flex-wrap:wrap}
+    #leaveRoomBtn{margin-top:12px}
+    .number-ball:disabled{cursor:wait}
+    .sync-banner{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:25;max-width:calc(100vw - 24px);padding:10px 14px;border:1px solid #e6b664;border-radius:10px;background:#2e2618;color:#ffe1a5;font-size:14px;text-align:center;pointer-events:none}
+  </style>
+  <link rel="stylesheet" href="vision.css?v=1" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><h1>Bingo Buby</h1><div class="vision-badge">Cámara automática · Pruebas</div></div>
+    <div class="topbar-right"><div class="last-ball-display"><span>Última bola</span><strong id="lastDraw">—</strong></div><button class="settings-button" id="settingsBtn" type="button" title="Configuración" aria-label="Configuración">⚙</button></div>
+  </header>
+  <main class="main-panel" id="mainPanel">
+    <section class="panel board-panel"><div class="board-wrap" id="boardWrap"><div class="number-board" id="numberBoard" aria-label="Panel de números del 1 al 90"></div></div></section>
+    <div class="panel-divider" id="panelDivider" role="separator" aria-label="Separador entre paneles"><span></span></div>
+    <section class="panel camera-panel" id="cameraPanel"><div class="camera-frame" id="cameraFrame"><video id="cameraVideo" autoplay playsinline muted></video><div class="camera-placeholder" id="cameraPlaceholder">◉</div><div id="visionGuide" class="vision-guide" hidden aria-hidden="true"><span id="visionGuideLabel" class="vision-guide-label">Centra el número</span><div class="vision-progress"><span id="visionProgress"></span></div></div><button class="camera-fullscreen" id="fullscreenBtn" type="button" title="Ampliar cámara" aria-label="Ampliar cámara">⤢</button></div><div class="vision-bar"><p id="visionStatus" class="vision-status" role="status" aria-live="polite">Acerca una bola y activa la lectura.</p><div class="vision-actions"><button id="visionToggle" class="primary-button" type="button" aria-pressed="false">Activar lectura</button><button id="visionNext" class="secondary-button" type="button" hidden>Siguiente bola</button></div></div><div class="camera-zoom"><span class="small-label">Zoom</span><div class="zoom-row"><button class="zoom-button" id="zoomOutBtn" type="button" aria-label="Alejar">−</button><input id="zoomSlider" type="range" min="1" max="3" step="0.1" value="1" aria-label="Nivel de zoom" /><button class="zoom-button" id="zoomInBtn" type="button" aria-label="Acercar">+</button><strong id="zoomLabel">1×</strong></div></div></section>
+  </main>
+  <dialog id="settingsDialog"><div class="dialog-header"><div><p class="eyebrow">Bingo Buby</p><h2>Configuración</h2></div><button class="close-button" id="closeSettingsBtn" type="button" aria-label="Cerrar">×</button></div><div class="dialog-section"><button class="primary-button new-game-dialog" id="newGameBtn" type="button">↻ Nueva partida</button></div><div class="dialog-section"><label class="dialog-label" for="cameraSelect">Cámara</label><select id="cameraSelect"><option value="environment">Cámara trasera (recomendada)</option><option value="user">Cámara frontal</option></select><div class="camera-actions"><button class="primary-button" id="activateCameraBtn" type="button">Activar cámara</button><button class="secondary-button" id="refreshCamerasBtn" type="button">Actualizar</button></div></div><div class="dialog-section"><span class="dialog-label">Girar imagen</span><div class="rotation-buttons"><button class="secondary-button" id="rotateLeftBtn" type="button">↶ 90° izquierda</button><button class="secondary-button" id="rotateRightBtn" type="button">↷ 90° derecha</button><button class="secondary-button" id="rotate180Btn" type="button">↻ 180°</button></div><div class="rotation-status" id="rotationLabel">0°</div></div><p class="dialog-message" id="dialogMessage">Selecciona la cámara y pulsa “Activar cámara”.</p><section class="vision-help"><h3>Lectura automática</h3><p>Pulsa <strong>Activar lectura</strong> junto a la cámara. Centra solo el número de la bola, grande, recto y completo, y mantenlo quieto hasta que se marque.</p><p>Retira la bola después de cada lectura. Si no vuelve a buscar, pulsa <strong>Siguiente bola</strong>. Evita reflejos y comprueba especialmente el 6 y el 9: el lector no puede saber si una bola está boca abajo.</p><p>La lectura es experimental y puede equivocarse. Para corregir una marca, pausa la lectura y toca ese número. La cámara nunca desmarca por sí sola.</p><p>Las imágenes se procesan en este dispositivo. La primera carga del lector necesita Internet. La lectura se pausa al abrir ajustes, cambiar de partida o salir de la app.</p><p><a href="../">Abrir la versión habitual</a></p></section><section class="shared-controls" aria-labelledby="sharedTitle"><h3 id="sharedTitle">Partida compartida</h3><p id="roomStatus" role="status" aria-live="polite">Partida local · solo este dispositivo.</p><button class="primary-button" id="createRoomBtn" type="button">Crear partida compartida</button><div id="roomLinkControls" hidden><label class="dialog-label" for="roomLink">Enlace para los otros dispositivos</label><input id="roomLink" type="text" readonly autocomplete="off" spellcheck="false" /><div class="camera-actions"><button class="primary-button" id="copyRoomBtn" type="button">Copiar enlace</button><button class="secondary-button" id="shareRoomBtn" type="button">Compartir…</button></div><p>Quien tenga el enlace podrá marcar, desmarcar y reiniciar la partida. El enlace dura 30 días. Cada dispositivo mantiene su propia cámara.</p></div><button class="secondary-button" id="retryRoomBtn" type="button" hidden>Reconectar</button><button class="secondary-button" id="leaveRoomBtn" type="button" hidden>Salir de la partida compartida</button><p>Versión Cámara 1 · Base 7</p></section></dialog>
+  <div class="sync-banner" id="syncBanner" role="status" hidden></div>
+  <div class="ball-reveal" id="ballReveal" aria-hidden="true" hidden><div class="ball-reveal-ball" id="ballRevealNumber"></div></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+const board=document.querySelector('#numberBoard'),boardWrap=document.querySelector('#boardWrap'),lastDraw=document.querySelector('#lastDraw'),toast=document.querySelector('#toast');let marked=new Set(),toastTimer;let sharedGame=null;let visionContext=0;
+function changeVisionRound(){visionContext++;window.dispatchEvent(new Event('bingo-round-change'))}
+const ballReveal=document.querySelector('#ballReveal'),ballRevealNumber=document.querySelector('#ballRevealNumber');
+let ballRevealTimer,revealedNumber=null;
+function hideBallReveal(){clearTimeout(ballRevealTimer);ballReveal.hidden=true;ballReveal.classList.remove('show');revealedNumber=null}
+function showBallReveal(number){
+  hideBallReveal();
+  revealedNumber=number;
+  ballRevealNumber.textContent=number;
+  ballReveal.hidden=false;
+  // Restart the animation when another number is selected during the reveal.
+  void ballReveal.offsetWidth;
+  ballReveal.classList.add('show');
+  ballRevealTimer=setTimeout(hideBallReveal,2000);
+}
+for(let number=1;number<=90;number+=1){const ball=document.createElement('button');ball.type='button';ball.className='number-ball';ball.textContent=number;ball.dataset.number=number;ball.setAttribute('aria-label',`Marcar número ${number}`);ball.addEventListener('click',()=>toggleNumber(number));board.appendChild(ball)}
+function showToast(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2400)}
+function fitBoard(){const width=boardWrap.clientWidth-16,height=boardWrap.clientHeight-16;if(width<=0||height<=0)return;const boardWidth=Math.min(width,height*1.11),boardHeight=boardWidth/1.11;board.style.width=`${boardWidth}px`;board.style.height=`${boardHeight}px`}
+function renderBoard(){document.querySelectorAll('.number-ball').forEach(ball=>{const active=marked.has(Number(ball.dataset.number));ball.classList.toggle('marked',active);ball.setAttribute('aria-pressed',active)});fitBoard()}
+function toggleNumber(number){if(sharedGame?.token){sharedGame.mark(number,!marked.has(number));return}if(marked.has(number)){marked.delete(number);if(revealedNumber===number)hideBallReveal();showToast(`Bola ${number} desmarcada.`)}else{marked.add(number);lastDraw.textContent=number;showBallReveal(number);showToast(`Bola ${number} marcada.`)}renderBoard()}
+const settingsDialog=document.querySelector('#settingsDialog'),cameraSelect=document.querySelector('#cameraSelect'),cameraVideo=document.querySelector('#cameraVideo'),cameraFrame=document.querySelector('#cameraFrame'),cameraPlaceholder=document.querySelector('#cameraPlaceholder'),dialogMessage=document.querySelector('#dialogMessage'),zoomSlider=document.querySelector('#zoomSlider'),zoomLabel=document.querySelector('#zoomLabel');let cameraStream=null,rotation=0;
+function dialogError(message){dialogMessage.textContent=message;dialogMessage.classList.add('error')}
+function dialogInfo(message){dialogMessage.textContent=message;dialogMessage.classList.remove('error')}
+async function loadCameras(){if(!navigator.mediaDevices?.enumerateDevices)return;const devices=(await navigator.mediaDevices.enumerateDevices()).filter(device=>device.kind==='videoinput');[...cameraSelect.querySelectorAll('option[data-device]')].forEach(option=>option.remove());devices.forEach((device,index)=>{const option=document.createElement('option');option.value=`device:${device.deviceId}`;option.dataset.device='true';option.textContent=device.label||`Cámara conectada ${index+1}`;cameraSelect.appendChild(option)})}
+let cameraRequest=0;
+async function activateCamera(choice=cameraSelect.value){
+  if(!navigator.mediaDevices?.getUserMedia){dialogError('La cámara necesita abrir esta página desde HTTPS.');return}
+  window.dispatchEvent(new Event('bingo-camera-changing'));
+  const request=++cameraRequest;
+  if(cameraStream)cameraStream.getTracks().forEach(track=>track.stop());
+  cameraStream=null;cameraVideo.srcObject=null;cameraFrame.classList.remove('active');cameraPlaceholder.hidden=false;
+  const facing=choice==='environment'||choice==='user';
+  const size={width:{ideal:1280},height:{ideal:720}};
+  let stream;
+  try{
+    try{stream=await navigator.mediaDevices.getUserMedia({video:{...size,...(facing?{facingMode:{exact:choice}}:{deviceId:{exact:choice.replace('device:','')}})},audio:false})}
+    catch(error){if(!facing||!['OverconstrainedError','ConstraintNotSatisfiedError'].includes(error.name))throw error;stream=await navigator.mediaDevices.getUserMedia({video:{...size,facingMode:{ideal:choice}},audio:false})}
+    if(request!==cameraRequest){stream.getTracks().forEach(track=>track.stop());return}
+    cameraStream=stream;cameraVideo.srcObject=stream;cameraFrame.classList.add('active');cameraPlaceholder.hidden=true;
+    await cameraVideo.play().catch(()=>{});dialogInfo('Cámara activa.');await loadCameras();
+  }catch(error){if(request!==cameraRequest)return;dialogError(error.name==='NotAllowedError'?'Permite el acceso a la cámara en el navegador y pulsa Activar cámara.':'No se ha podido activar esta cámara. Prueba otra en Configuración.')}
+}
+function setZoom(value){const zoom=Math.max(1,Math.min(3,Number(value)));zoomSlider.value=zoom;zoomLabel.textContent=`${zoom.toFixed(1).replace('.0','')}×`;cameraVideo.style.transform=`rotate(${rotation}deg) scale(${zoom})`;window.dispatchEvent(new Event('bingo-view-change'))}
+function setRotation(value){rotation=((value%360)+360)%360;document.querySelector('#rotationLabel').textContent=`${rotation}°`;setZoom(zoomSlider.value)}
+document.querySelector('#settingsBtn').addEventListener('click',async()=>{await loadCameras().catch(()=>{});settingsDialog.showModal()});document.querySelector('#closeSettingsBtn').addEventListener('click',()=>settingsDialog.close());document.querySelector('#activateCameraBtn').addEventListener('click',()=>activateCamera());cameraSelect.addEventListener('change',()=>activateCamera(cameraSelect.value));document.querySelector('#refreshCamerasBtn').addEventListener('click',async()=>{await loadCameras();dialogInfo('Lista de cámaras actualizada.')});document.querySelector('#rotateLeftBtn').addEventListener('click',()=>setRotation(rotation-90));document.querySelector('#rotateRightBtn').addEventListener('click',()=>setRotation(rotation+90));document.querySelector('#rotate180Btn').addEventListener('click',()=>setRotation(rotation+180));zoomSlider.addEventListener('input',()=>setZoom(zoomSlider.value));document.querySelector('#zoomOutBtn').addEventListener('click',()=>setZoom(Number(zoomSlider.value)-.1));document.querySelector('#zoomInBtn').addEventListener('click',()=>setZoom(Number(zoomSlider.value)+.1));document.querySelector('#fullscreenBtn').addEventListener('click',()=>{const panel=document.querySelector('#cameraPanel');const maximized=panel.classList.toggle('maximized');document.querySelector('#fullscreenBtn').textContent=maximized?'⤡':'⤢';document.querySelector('#fullscreenBtn').title=maximized?'Volver a vista dividida':'Ampliar cámara'});
+document.querySelector('#newGameBtn').addEventListener('click',async()=>{if(!window.confirm(sharedGame?.token?'¿Empezar una nueva partida para todos los dispositivos? Se desmarcarán todas las bolas.':'¿Quieres empezar una nueva partida? Se desmarcarán todas las bolas.'))return;if(sharedGame?.token){if(await sharedGame.reset())settingsDialog.close();return}changeVisionRound();hideBallReveal();marked.clear();lastDraw.textContent='—';renderBoard();settingsDialog.close();showToast('Nueva partida preparada.')});
+function sharedTransition(current, action, expectedEpoch) {
+  if (!current || current.epoch !== expectedEpoch) return;
+  if (action.type === 'reset') return { ...current, balls: '0'.repeat(90), lastNumber: 0, revision: current.revision + 1, epoch: current.epoch + 1, eventType: 'reset', eventNumber: 0 };
+  const index = action.number - 1, value = action.marked ? '1' : '0';
+  if (current.balls[index] === value) return;
+  return { ...current, balls: current.balls.slice(0, index) + value + current.balls.slice(index + 1), lastNumber: action.marked ? action.number : current.lastNumber, revision: current.revision + 1, eventType: action.marked ? 'mark' : 'unmark', eventNumber: action.number };
+}
+sharedGame = (() => {
+  const config = {
+    apiKey: 'AIzaSyD8EYuli66-c2tsuQTjSBvV5x_JIXYmX5s',
+    authDomain: 'bingo-buby.firebaseapp.com', projectId: 'bingo-buby',
+    databaseURL: 'https://bingo-buby-default-rtdb.europe-west1.firebasedatabase.app',
+    appId: '1:258129849337:web:a1a6d6246ce06ee77bab28'
+  };
+  const status = document.querySelector('#roomStatus'), linkField = document.querySelector('#roomLink');
+  const linkControls = document.querySelector('#roomLinkControls'), createButton = document.querySelector('#createRoomBtn');
+  const leaveButton = document.querySelector('#leaveRoomBtn'), retryButton = document.querySelector('#retryRoomBtn');
+  const banner = document.querySelector('#syncBanner'), newGameButton = document.querySelector('#newGameBtn');
+  const storageKey = 'bingo-buby-vision-shared-room', pending = new Set();
+  let token = '', revision = -1, epoch = 0, generation = 0, connected = false, hasState = false;
+  let creating = false, problem = '', firebasePromise, client, roomRef, unsubscribers = [];
+  const validToken = value => /^[a-f0-9]{64}$/.test(value || '');
+  const roomURL = () => { const url=new URL(location.href);url.search='?v=vision-1';url.hash=`partida=${token}`;return url.href; };
+  function remember(value) { try { value ? localStorage.setItem(storageKey, value) : localStorage.removeItem(storageKey); } catch {} }
+  function savedToken() { try { return localStorage.getItem(storageKey) || ''; } catch { return ''; } }
+  function refreshControls() {
+    const ready = connected && hasState && !problem;
+    board.querySelectorAll('.number-ball').forEach(ball => {
+      ball.disabled = creating || Boolean(token && (!ready || pending.has('reset') || pending.has(Number(ball.dataset.number))));
+    });
+    newGameButton.disabled = creating || Boolean(token && (!ready || pending.has('reset')));
+    createButton.disabled = creating;
+    createButton.hidden = Boolean(token);
+    linkControls.hidden = !token;
+    leaveButton.hidden = !token;
+    leaveButton.disabled = pending.size > 0;
+    retryButton.hidden = !token || ready || pending.size > 0;
+    linkField.value = token ? roomURL() : '';
+    const message = creating ? 'Creando partida compartida…' : !token ? (problem || 'Partida local · solo este dispositivo.') : problem || (ready ? 'Conectada · sincronización en tiempo real.' : pending.size ? 'Sin conexión. Hay un cambio pendiente de confirmar.' : 'Conectando con la partida. Los cambios están pausados…');
+    status.textContent = message;
+    status.classList.toggle('error', Boolean(problem));
+    banner.hidden = !token || ready;
+    banner.textContent = message;
+  }
+  async function firebase() {
+    if (!firebasePromise) firebasePromise = (async () => {
+      const [appSDK, authSDK, sdk] = await Promise.all([
+        import('https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'),
+        import('https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js')
+      ]);
+      const app = appSDK.initializeApp(config), auth = authSDK.getAuth(app);
+      await auth.authStateReady();
+      if (!auth.currentUser) await authSDK.signInAnonymously(auth);
+      return { sdk, auth, db: sdk.getDatabase(app) };
+    })().catch(error => { firebasePromise = null; throw error; });
+    return firebasePromise;
+  }
+  function apply(state) {
+    if (!state || !/^[01]{90}$/.test(state.balls) || !Number.isSafeInteger(state.revision)) {
+      hasState = false; problem = 'La partida no existe. Comprueba el enlace o crea otra.'; refreshControls(); return;
+    }
+    if (state.expiresAt <= Date.now()) {
+      hasState = false; problem = 'Este enlace ha caducado. Sal de la partida y crea otra.'; refreshControls(); return;
+    }
+    hasState = true;
+    problem = '';
+    if (state.revision <= revision) { refreshControls(); return; }
+    const first = revision < 0, newRound = !first && epoch !== state.epoch, before = marked;
+    revision = state.revision;
+    epoch = state.epoch;
+    marked = new Set(Array.from(state.balls, (value, i) => value === '1' ? i + 1 : 0).filter(Boolean));
+    lastDraw.textContent = state.lastNumber || '—';
+    if (newRound) changeVisionRound();
+    if (newRound || (revealedNumber !== null && !marked.has(revealedNumber))) hideBallReveal();
+    renderBoard();
+    if (!first && !newRound && state.eventType === 'mark' && marked.has(state.eventNumber) && !before.has(state.eventNumber)) {
+      showBallReveal(state.eventNumber); showToast(`Bola ${state.eventNumber} marcada.`);
+    } else if (newRound) showToast('Nueva partida en todos los dispositivos.');
+    refreshControls();
+  }
+  function disconnect() {
+    unsubscribers.forEach(unsubscribe => unsubscribe()); unsubscribers = [];
+    roomRef = null; connected = false; hasState = false;
+  }
+  async function join(value) {
+    changeVisionRound();
+    const current = ++generation;
+    disconnect(); token = value; revision = -1; problem = ''; pending.clear(); hideBallReveal();
+    remember(token); history.replaceState(null, '', `?v=vision-1#partida=${token}`); refreshControls();
+    try {
+      client = await firebase();
+      if (current !== generation) return;
+      const { sdk, db } = client;
+      roomRef = sdk.ref(db, `rooms/${token}`);
+      unsubscribers.push(sdk.onValue(roomRef, snapshot => {
+        if (current === generation) apply(snapshot.val());
+      }, () => { if (current === generation) { problem = 'No se puede acceder a la partida. Pulsa Reconectar.'; hasState = false; refreshControls(); } }));
+      unsubscribers.push(sdk.onValue(sdk.ref(db, '.info/connected'), async snapshot => {
+        if (current !== generation) return;
+        connected = snapshot.val() === true;
+        if (!connected) { hasState = false; refreshControls(); return; }
+        try { const latest = await sdk.get(roomRef); if (current === generation) apply(latest.val()); }
+        catch { if (current === generation) { problem = 'No se ha podido actualizar la partida. Pulsa Reconectar.'; refreshControls(); } }
+      }));
+    } catch (error) { console.error('Bingo Buby: conectar', error.code || error.name, error.message); if (current === generation) { problem = 'No se ha podido conectar. Comprueba Internet y pulsa Reconectar.'; refreshControls(); } }
+  }
+  async function change(action) {
+    if (!token || !connected || !hasState || problem || !navigator.onLine || pending.has('reset') || pending.has(action.number)) return false;
+    const current = generation, expectedEpoch = epoch, key = action.type === 'reset' ? 'reset' : action.number;
+    pending.add(key); refreshControls();
+    try {
+      const result = await client.sdk.runTransaction(roomRef, state => current === generation ? sharedTransition(state, action, expectedEpoch) : undefined, { applyLocally: false });
+      if (current !== generation) return false;
+      const state = result.snapshot.val(); apply(state);
+      if (!result.committed && state?.epoch !== expectedEpoch) showToast('La ronda cambió. Comprueba el tablero antes de marcar.');
+      return result.committed;
+    } catch { if (current === generation) showToast('No se pudo confirmar el cambio. Comprueba la conexión.'); return false; }
+    finally { if (current === generation) { pending.delete(key); refreshControls(); } }
+  }
+  createButton.addEventListener('click', async () => {
+    if (creating || token) return;
+    if (!navigator.onLine) { showToast('Necesitas Internet para compartir una partida.'); return; }
+    creating = true; problem = ''; refreshControls();
+    try {
+      const { sdk, db, auth } = await firebase();
+      const offset = await new Promise((resolve, reject) => sdk.onValue(sdk.ref(db, '.info/serverTimeOffset'), snapshot => resolve(snapshot.val() || 0), reject, { onlyOnce: true }));
+      const now = Date.now() + offset;
+      const newToken = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
+      const initial = { balls: Array.from({ length: 90 }, (_, i) => marked.has(i + 1) ? '1' : '0').join(''), lastNumber: Number(lastDraw.textContent) || 0, revision: 0, epoch: 0, eventType: 'initial', eventNumber: 0, owner: auth.currentUser.uid, createdAt: now, expiresAt: now + 30 * 86400000 };
+      const result = await sdk.runTransaction(sdk.ref(db, `rooms/${newToken}`), existing => existing === null ? initial : undefined, { applyLocally: false });
+      if (!result.committed) throw new Error('Partida no creada');
+      await join(newToken); showToast('Partida creada. Comparte el enlace con el otro dispositivo.');
+    } catch (error) { console.error('Bingo Buby: crear partida', error.code || error.name, error.message); problem = 'No se ha podido crear la partida. Comprueba Internet e inténtalo de nuevo.'; }
+    finally { creating = false; refreshControls(); }
+  });
+  document.querySelector('#copyRoomBtn').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(roomURL()); showToast('Enlace copiado. Ábrelo en el otro dispositivo.'); }
+    catch { linkField.focus(); linkField.select(); showToast('Mantén pulsado el enlace y selecciona Copiar.'); }
+  });
+  const shareButton = document.querySelector('#shareRoomBtn'); shareButton.hidden = !navigator.share;
+  shareButton.addEventListener('click', async () => {
+    try { await navigator.share({ title: 'Bingo Buby', text: 'Únete a mi partida de Bingo Buby', url: roomURL() }); }
+    catch (error) { if (error.name !== 'AbortError') showToast('Usa Copiar enlace para compartirlo.'); }
+  });
+  retryButton.addEventListener('click', () => { if (token && !pending.size) join(token); });
+  leaveButton.addEventListener('click', () => {
+    if (pending.size || !confirm('¿Salir de la partida compartida? Los otros dispositivos seguirán jugando.')) return;
+    changeVisionRound();
+    generation += 1; disconnect(); token = ''; problem = ''; remember(''); history.replaceState(null, '', '?v=vision-1'); refreshControls();
+    showToast('Ahora juegas solo en este dispositivo.');
+  });
+  window.addEventListener('online', () => { if (token && !roomRef) join(token); });
+  window.addEventListener('offline', () => { if (token) { connected = false; refreshControls(); } });
+  window.addEventListener('pageshow', () => { if (token && !roomRef) join(token); });
+  document.addEventListener('visibilitychange', async () => {
+    if (!document.hidden && token && roomRef && connected) {
+      const current = generation; hasState = false; refreshControls();
+      try { const latest = await client.sdk.get(roomRef); if (current === generation) apply(latest.val()); }
+      catch { if (current === generation) { problem = 'No se ha podido actualizar. Pulsa Reconectar.'; refreshControls(); } }
+    }
+  });
+  window.addEventListener('hashchange', () => {
+    const value = new URLSearchParams(location.hash.slice(1)).get('partida');
+    if (validToken(value) && value !== token && !pending.size) join(value);
+  });
+  function init() {
+    const fromURL = new URLSearchParams(location.hash.slice(1)).get('partida'), value = fromURL ?? savedToken();
+    if (validToken(value)) join(value);
+    else { if (fromURL) problem = 'Enlace de partida no válido.'; refreshControls(); }
+  }
+  return { get token() { return token; }, init, mark: (number, value) => change({ type: 'mark', number, marked: value }), reset: () => change({ type: 'reset' }) };
+})();
+
+
+const mainPanel=document.querySelector('#mainPanel'),divider=document.querySelector('#panelDivider');let dragging=false;divider.addEventListener('pointerdown',event=>{if(window.innerWidth<=900)return;dragging=true;divider.setPointerCapture(event.pointerId);document.body.style.cursor='col-resize'});divider.addEventListener('pointermove',event=>{if(!dragging)return;const rect=mainPanel.getBoundingClientRect(),left=Math.max(28,Math.min(72,(event.clientX-rect.left)/rect.width*100));mainPanel.style.gridTemplateColumns=`${left}% 8px ${100-left}%`});divider.addEventListener('pointerup',()=>{dragging=false;document.body.style.cursor=''});divider.addEventListener('pointercancel',()=>{dragging=false;document.body.style.cursor=''});window.addEventListener('resize',fitBoard);setZoom(1);renderBoard();sharedGame.init();
+setTimeout(()=>{if(!cameraStream&&cameraRequest===0)activateCamera('environment')},250);document.addEventListener('pointerdown',()=>{if(!cameraStream&&cameraRequest===0)activateCamera('environment')},{once:true});
+
+
+window.bingoVisionApp={
+  video:cameraVideo,frame:cameraFrame,
+  get rotation(){return rotation},get zoom(){return Number(zoomSlider.value)},
+  get context(){return visionContext},get settingsOpen(){return settingsDialog.open},
+  get ready(){return !board.querySelector('.number-ball').disabled},
+  activateCamera:()=>activateCamera(cameraSelect.value),
+  async markNumber(number,context){
+    if(context!==visionContext||document.hidden||settingsDialog.open||!Number.isInteger(number)||number<1||number>90)return 'paused';
+    const ball=board.querySelector(`[data-number="${number}"]`);
+    if(ball.disabled)return 'paused';
+    if(marked.has(number))return 'already';
+    if(sharedGame?.token){
+      const committed=await sharedGame.mark(number,true);
+      if(context!==visionContext)return 'paused';
+      return marked.has(number)?(committed?'marked':'already'):'paused';
+    }
+    toggleNumber(number);return marked.has(number)?'marked':'paused';
+  }
+};
+  </script>
+  <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./service-worker.js').then(registration=>registration.update()).catch(()=>{});</script>
+  <script type="module" src="vision.mjs?v=1"></script>
+</body>
+</html>
