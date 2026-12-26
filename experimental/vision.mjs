@@ -1,4 +1,5 @@
-import { FRAME_SIZE, OCR_SIZE, GUIDE_RATIO, RecognitionGate, readCandidate, imageDistance, cropTransform, enhanceContrast, inkCrop, remapCropResult } from './vision-core.mjs?v=1';
+import { RecognitionGate, readCandidate, imageDistance, enhanceContrast } from './vision-core.mjs?v=2';
+import { BALL_OCR_SIZE, locateBalls, selectBall, viewTransform, ballPixels, ballFingerprint, sameBall } from './ball-locator.mjs?v=2';
 
 const app = window.bingoVisionApp;
 const status = document.querySelector('#visionStatus');
@@ -9,26 +10,21 @@ const guideLabel = document.querySelector('#visionGuideLabel');
 const progress = document.querySelector('#visionProgress');
 const gate = new RecognitionGate();
 const canvas = document.createElement('canvas');
-canvas.width = canvas.height = FRAME_SIZE;
+
 const ctx = canvas.getContext('2d', { willReadFrequently: true });
-const thumb = document.createElement('canvas');
-thumb.width = thumb.height = 24;
-const thumbCtx = thumb.getContext('2d', { willReadFrequently: true });
 const ocrCanvas = document.createElement('canvas');
-ocrCanvas.width = ocrCanvas.height = OCR_SIZE;
+ocrCanvas.width = ocrCanvas.height = BALL_OCR_SIZE;
 const ocrCtx = ocrCanvas.getContext('2d');
-const croppedCanvas = document.createElement('canvas');
-const croppedCtx = croppedCanvas.getContext('2d');
 let wanted = false, starting = false, running = false, worker = null, workerPromise = null;
 let libraryPromise = null, generation = 0, timer = null, lastFingerprint = null;
 let watchdog = null, inFlight = false, cancelRecognition = null, requestingCamera = false;
-let workerSession = 0;
+let workerSession = 0, lastBall = null;
 
 function message(text, tone = '') { status.textContent = text; status.dataset.tone = tone; }
 function controls() {
   toggle.textContent = wanted ? (starting ? 'Cancelar carga' : 'Pausar lectura') : 'Activar lectura';
   toggle.setAttribute('aria-pressed', String(wanted));
-  guide.hidden = !running;
+  guide.hidden = true;
   next.hidden = !running || gate.locked === null;
   progress.style.width = '0%';
   if (!running) guide.dataset.state = '';
@@ -88,7 +84,7 @@ function stop(text = 'Lectura pausada. Puedes seguir marcando a mano.', release 
   generation++;
   clearTimeout(timer); clearTimeout(watchdog); timer = watchdog = null;
   if (cancelRecognition) { cancelRecognition(new Error('Lectura cancelada')); cancelRecognition = null; }
-  gate.reset(); lastFingerprint = null;
+  gate.reset(); lastFingerprint = null; lastBall = null;
   controls(); message(text);
   if (release && worker) { workerSession++; const old = worker; worker = null; workerPromise = null; old.terminate().catch(() => {}); }
 }
@@ -102,43 +98,48 @@ function schedule(delay = 450) {
   clearTimeout(timer);
   if (running) timer = setTimeout(scan, delay);
 }
-function fingerprint() {
-  thumbCtx.drawImage(canvas, 0, 0, 24, 24);
-  const rgba = thumbCtx.getImageData(0, 0, 24, 24).data;
-  return Uint8Array.from({ length: 576 }, (_, i) => Math.round(rgba[i * 4] * .299 + rgba[i * 4 + 1] * .587 + rgba[i * 4 + 2] * .114));
+function showBall(ball) {
+  guide.hidden = !running || !ball;
+  if (!ball) return;
+  guide.style.left = `${ball.cx / canvas.width * 100}%`;
+  guide.style.top = `${ball.cy / canvas.height * 100}%`;
+  guide.style.width = `${ball.radius * 2 / canvas.width * 100}%`;
+  guide.style.height = `${ball.radius * 2 / canvas.height * 100}%`;
 }
 function capture() {
   const video = app.video, track = video.srcObject?.getVideoTracks?.()[0];
   if (video.readyState < 2 || !video.videoWidth || !track || track.readyState !== 'live' || track.muted) return null;
-  const transform = cropTransform({ frameWidth: app.frame.clientWidth, frameHeight: app.frame.clientHeight,
+  const transform = viewTransform({ frameWidth: app.frame.clientWidth, frameHeight: app.frame.clientHeight,
     videoWidth: video.videoWidth, videoHeight: video.videoHeight, zoom: app.zoom, rotation: app.rotation });
   if (!transform) return null;
+  if (canvas.width !== transform.width) canvas.width = transform.width;
+  if (canvas.height !== transform.height) canvas.height = transform.height;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, FRAME_SIZE, FRAME_SIZE);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.save();
-  ctx.translate(FRAME_SIZE / 2, FRAME_SIZE / 2);
+  ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.rotate(transform.angle); ctx.scale(transform.scale, transform.scale);
   ctx.drawImage(video, -video.videoWidth / 2, -video.videoHeight / 2);
   ctx.restore();
-  const image = fingerprint();
-  const processed = enhanceContrast(ctx.getImageData(0, 0, FRAME_SIZE, FRAME_SIZE));
-  ctx.putImageData(processed, 0, 0);
-  ocrCtx.drawImage(canvas, 0, 0, OCR_SIZE, OCR_SIZE);
-  return { image, crop: inkCrop(processed, FRAME_SIZE, FRAME_SIZE), stream: video.srcObject, rotation: app.rotation, zoom: app.zoom, context: app.context };
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const { ball, ambiguous } = selectBall(locateBalls(pixels, canvas.width, canvas.height));
+  const image = ballFingerprint(pixels, canvas.width, canvas.height, ball || lastBall);
+  return { image, ball, ambiguous, pixels, stream: video.srcObject, rotation: app.rotation, zoom: app.zoom, context: app.context };
 }
 async function recognizeFrame(activeWorker, frame) {
+  const pixels = ballPixels(frame.pixels, canvas.width, canvas.height, frame.ball);
+  const draw = () => {
+    const image = ocrCtx.createImageData(BALL_OCR_SIZE, BALL_OCR_SIZE);
+    image.data.set(pixels.data); ocrCtx.putImageData(image, 0, 0);
+  };
+  draw();
   const primary = await activeWorker.recognize(ocrCanvas, {}, { text: true, blocks: true });
-  const first = readCandidate(primary.data);
-  if (first.number !== null || !frame.crop) return first;
-  // A tighter padded crop helps short numbers without lowering the confidence threshold.
-  const crop = frame.crop;
-  croppedCanvas.width = Math.ceil(crop.width * crop.scale) + crop.padding * 2;
-  croppedCanvas.height = 80 + crop.padding * 2;
-  croppedCtx.fillStyle = '#fff'; croppedCtx.fillRect(0, 0, croppedCanvas.width, croppedCanvas.height);
-  croppedCtx.drawImage(canvas, crop.x0, crop.y0, crop.width, crop.height, crop.padding, crop.padding, crop.width * crop.scale, 80);
-  const secondary = await activeWorker.recognize(croppedCanvas, {}, { text: true, blocks: true });
-  const second = readCandidate(remapCropResult(secondary.data, crop), FRAME_SIZE);
-  return second.number !== null ? second : { ...first, blank: first.blank && second.blank };
+  const first = readCandidate(primary.data, BALL_OCR_SIZE, frame.ball.expectedDigits);
+  if (first.number !== null) return first;
+  // The same localized number, with color and ball shading removed.
+  enhanceContrast(pixels); draw();
+  const secondary = await activeWorker.recognize(ocrCanvas, {}, { text: true, blocks: true });
+  return readCandidate(secondary.data, BALL_OCR_SIZE, frame.ball.expectedDigits);
 }
 async function scan() {
   if (!running) return;
@@ -151,12 +152,28 @@ async function scan() {
   try { frame = capture(); }
   catch { stop('No se puede leer la cámara. Actívala de nuevo en Configuración.'); return; }
   if (!frame) { gate.interrupt(); message('Esperando imagen de la cámara…'); schedule(); return; }
-  const moving = lastFingerprint && imageDistance(frame.image, lastFingerprint) > .065;
-  lastFingerprint = frame.image;
-  if (moving) { gate.interrupt(); message(gate.locked !== null ? 'Retira la bola para leer la siguiente.' : 'Mantén la bola quieta y enfocada.'); schedule(); return; }
-  if (gate.locked !== null && imageDistance(frame.image, gate.acceptedImage) < .055) {
-    message(`Bola ${gate.locked} leída. Retírala para continuar.`, 'success'); schedule(); return;
+  showBall(frame.ball);
+  if (gate.locked !== null) {
+    // OCR failure alone never rearms the reader. Require sustained disappearance
+    // AND a changed image at the old ball location, not motion in the background.
+    const decision = gate.observe({ number: null, blank: !frame.ball && !frame.ambiguous }, frame.image, performance.now());
+    if (decision.state === 'ready') {
+      lastFingerprint = lastBall = null; next.hidden = true;
+      guideLabel.textContent = 'Buscando bola'; message('Muestra la siguiente bola.');
+    } else {
+      guide.dataset.state = 'locked'; guideLabel.textContent = String(gate.locked);
+      message(`Bola ${gate.locked} leída. Retírala para continuar.`, 'success');
+    }
+    schedule(); return;
   }
+  if (!frame.ball) {
+    gate.interrupt(); lastFingerprint = null; progress.style.width = '0%';
+    message(frame.ambiguous ? 'Veo varias bolas parecidas. Muestra solo una en primer plano.' : 'Muestra una bola clara, con el número completo y enfocado.');
+    schedule(); return;
+  }
+  const moving = lastFingerprint && (!sameBall(frame.ball, lastBall) || imageDistance(frame.image, lastFingerprint) > .12);
+  lastFingerprint = frame.image; lastBall = frame.ball;
+  if (moving) { gate.interrupt(); message('Mantén la bola quieta y enfocada.'); schedule(); return; }
   inFlight = true;
   try {
     const activeWorker = worker;
@@ -185,7 +202,7 @@ async function scan() {
     } else if (decision.state === 'locked') {
       message(`Retira la bola ${decision.number} o pulsa Siguiente bola.`, 'success');
     } else {
-      guideLabel.textContent = 'Centra el número'; next.hidden = true;
+      guideLabel.textContent = 'Buscando bola'; next.hidden = true;
       message(decision.reason || 'Acerca una bola con el número recto y completo.');
     }
   } catch (error) {
@@ -200,7 +217,7 @@ async function scan() {
 async function start() {
   if (wanted) { stop(); return; }
   wanted = starting = true; const current = ++generation;
-  gate.reset(); lastFingerprint = null; controls(); message('Preparando lector. La primera vez puede tardar unos segundos…');
+  gate.reset(); lastFingerprint = null; lastBall = null; controls(); message('Preparando lector. La primera vez puede tardar unos segundos…');
   try {
     if (!app.video.srcObject?.getVideoTracks?.().some(track => track.readyState === 'live')) {
       requestingCamera = true;
@@ -213,19 +230,19 @@ async function start() {
     // The creation promise is reused if the user pauses during the download.
     await getWorker();
     if (!wanted || current !== generation) return;
-    running = true; starting = false; controls(); message('Acerca una bola con el número recto y completo.'); schedule(0);
+    running = true; starting = false; controls(); message('Muestra una bola con el número recto y completo.'); schedule(0);
   } catch (error) {
     if (current === generation) { console.warn('Bingo Buby: iniciar lector', error.message); stop('No se pudo cargar el lector. Comprueba Internet y pulsa Activar lectura.', true); }
   }
 }
 function resizeGuide() {
-  guide.style.setProperty('--guide-side', `${Math.min(app.frame.clientWidth, app.frame.clientHeight) * GUIDE_RATIO}px`);
+  guide.hidden = true;
   invalidateView();
 }
 toggle.addEventListener('click', start);
 next.addEventListener('click', () => {
-  generation++; gate.reset(); lastFingerprint = null; next.hidden = true;
-  guideLabel.textContent = 'Centra el número'; message('Muestra la siguiente bola.'); schedule();
+  generation++; gate.reset(); lastFingerprint = null; lastBall = null; next.hidden = true;
+  guideLabel.textContent = 'Buscando bola'; message('Muestra la siguiente bola.'); schedule();
 });
 window.addEventListener('bingo-round-change', () => stop('Partida cambiada. Retira la bola anterior y vuelve a activar la lectura.'));
 window.addEventListener('bingo-camera-changing', () => { if (wanted && !requestingCamera) stop('Cámara cambiada. Pulsa Activar lectura cuando esté enfocada.'); });
