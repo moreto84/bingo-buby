@@ -1,0 +1,23 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$room": {
+        ".read": "auth != null && $room.matches(/^[a-f0-9]{64}$/)",
+        ".write": "auth != null && $room.matches(/^[a-f0-9]{64}$/) && newData.exists() && (!data.exists() || data.child('expiresAt').val() > now)",
+        ".validate": "newData.hasChildren(['balls','lastNumber','revision','epoch','eventType','eventNumber','owner','createdAt','expiresAt']) && ((!data.exists() && newData.child('revision').val() == 0 && newData.child('epoch').val() == 0 && newData.child('eventType').val() == 'initial') || (data.exists() && newData.child('revision').val() == data.child('revision').val() + 1 && ((newData.child('epoch').val() == data.child('epoch').val() && newData.child('eventType').val() != 'reset') || (newData.child('epoch').val() == data.child('epoch').val() + 1 && newData.child('eventType').val() == 'reset' && newData.child('balls').val().matches(/^0{90}$/) && newData.child('lastNumber').val() == 0 && newData.child('eventNumber').val() == 0))))",
+        "balls": { ".validate": "newData.isString() && newData.val().matches(/^[01]{90}$/)" },
+        "lastNumber": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 90 && newData.val() % 1 == 0" },
+        "revision": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 == 0" },
+        "epoch": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 == 0" },
+        "eventType": { ".validate": "newData.val() == 'initial' || newData.val() == 'mark' || newData.val() == 'unmark' || newData.val() == 'reset'" },
+        "eventNumber": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 90 && newData.val() % 1 == 0" },
+        "owner": { ".validate": "(!data.exists() && newData.val() == auth.uid) || (data.exists() && newData.val() == data.val())" },
+        "createdAt": { ".validate": "newData.isNumber() && ((!data.exists() && newData.val() >= now - 300000 && newData.val() <= now + 300000) || (data.exists() && newData.val() == data.val()))" },
+        "expiresAt": { ".validate": "newData.isNumber() && ((!data.exists() && newData.val() > now && newData.val() <= now + 2592300000) || (data.exists() && newData.val() == data.val()))" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
