@@ -185,7 +185,7 @@ sharedGame = (() => {
         try { const latest = await sdk.get(roomRef); if (current === generation) apply(latest.val()); }
         catch { if (current === generation) { problem = 'No se ha podido actualizar la partida. Pulsa Reconectar.'; refreshControls(); } }
       }));
-    } catch { if (current === generation) { problem = 'No se ha podido conectar. Comprueba Internet y pulsa Reconectar.'; refreshControls(); } }
+    } catch (error) { console.error('Bingo Buby: conectar', error.code || error.name, error.message); if (current === generation) { problem = 'No se ha podido conectar. Comprueba Internet y pulsa Reconectar.'; refreshControls(); } }
   }
   async function change(action) {
     if (!token || !connected || !hasState || problem || !navigator.onLine || pending.has('reset') || pending.has(action.number)) return false;
@@ -213,7 +213,7 @@ sharedGame = (() => {
       const result = await sdk.runTransaction(sdk.ref(db, `rooms/${newToken}`), existing => existing === null ? initial : undefined, { applyLocally: false });
       if (!result.committed) throw new Error('Partida no creada');
       await join(newToken); showToast('Partida creada. Comparte el enlace con el otro dispositivo.');
-    } catch { problem = 'No se ha podido crear la partida. Comprueba Internet e inténtalo de nuevo.'; }
+    } catch (error) { console.error('Bingo Buby: crear partida', error.code || error.name, error.message); problem = 'No se ha podido crear la partida. Comprueba Internet e inténtalo de nuevo.'; }
     finally { creating = false; refreshControls(); }
   });
   document.querySelector('#copyRoomBtn').addEventListener('click', async () => {
@@ -252,6 +252,7 @@ sharedGame = (() => {
   }
   return { get token() { return token; }, init, mark: (number, value) => change({ type: 'mark', number, marked: value }), reset: () => change({ type: 'reset' }) };
 })();
+
 
 const mainPanel=document.querySelector('#mainPanel'),divider=document.querySelector('#panelDivider');let dragging=false;divider.addEventListener('pointerdown',event=>{if(window.innerWidth<=900)return;dragging=true;divider.setPointerCapture(event.pointerId);document.body.style.cursor='col-resize'});divider.addEventListener('pointermove',event=>{if(!dragging)return;const rect=mainPanel.getBoundingClientRect(),left=Math.max(28,Math.min(72,(event.clientX-rect.left)/rect.width*100));mainPanel.style.gridTemplateColumns=`${left}% 8px ${100-left}%`});divider.addEventListener('pointerup',()=>{dragging=false;document.body.style.cursor=''});divider.addEventListener('pointercancel',()=>{dragging=false;document.body.style.cursor=''});window.addEventListener('resize',fitBoard);setZoom(1);renderBoard();sharedGame.init();
 setTimeout(()=>activateCamera('environment'),250);document.addEventListener('pointerdown',()=>{if(!cameraStream)activateCamera('environment')},{once:true});
