@@ -2,7 +2,7 @@
   "name": "Bingo Buby · Cámara automática",
   "short_name": "Buby Cámara",
   "description": "Versión experimental con reconocimiento de números de bingo.",
-  "start_url": "./?v=vision-1",
+  "start_url": "./?v=vision-2",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0d1422",
