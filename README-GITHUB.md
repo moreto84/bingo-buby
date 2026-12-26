@@ -44,13 +44,31 @@ https://TU_USUARIO.github.io/bingo-buby/
 
 También puedes abrir la URL en Chrome para iPhone y crear un acceso directo desde **Compartir → Añadir a pantalla de inicio**.
 
+## Usar la versión actual
+
+Abre https://moreto84.github.io/bingo-buby/?v=7. En Configuración aparece **Versión 7**.
+Si ya tenías la app abierta, ciérrala y vuelve a abrir ese enlace con conexión a Internet.
+
+## Compartir una partida
+
+1. En el primer dispositivo, abre **Configuración → Crear partida compartida**.
+2. Pulsa **Copiar enlace** o **Compartir…** y abre ese mismo enlace en los demás dispositivos.
+3. Debe aparecer **Conectada · sincronización en tiempo real**.
+
+Marcar, desmarcar, última bola, animación y reiniciar la partida se sincronizan. **Nueva partida** pide confirmación y limpia el tablero de todos los participantes. **Salir de la partida compartida** deja al resto jugando y convierte este tablero en una partida local.
+
+Hace falta Internet para compartir. La aplicación pausa nuevas pulsaciones si pierde conexión y vuelve a consultar el tablero cuando se reconecta. Un cambio enviado justo antes de una desconexión puede quedar pendiente; se indicará en pantalla. El enlace permite modificar la partida a quien lo tenga y dura 30 días. Comparte solo con tus jugadores. Los números de bingo se guardan en Firebase; las imágenes de la cámara permanecen en cada dispositivo.
+
 ## Cámara
 
-Al estar publicada en `https://`, Chrome o Safari podrán solicitar permiso para acceder a la cámara. Cuando aparezca la aplicación:
+La aplicación intenta activar la cámara trasera al abrirse. Acepta el permiso de cámara del navegador. Desde el engranaje superior puedes elegir cámara, activarla de nuevo o girar la imagen. El zoom está junto a la imagen. En horizontal, el tablero aparece a la izquierda y la cámara a la derecha.
 
-1. Pulsa el engranaje del Panel B.
-2. Selecciona la cámara.
-3. Pulsa **Activar cámara**.
-4. Acepta el permiso del navegador.
+## Firebase
 
-Si cambias el código más adelante, actualiza los archivos en GitHub y espera unos segundos. Si el iPhone sigue mostrando una versión antigua, cierra la aplicación web y vuelve a abrirla.
+Proyecto: `bingo-buby`, plan **Spark**, sin facturación. Usa Authentication anónima y Realtime Database en `europe-west1`. La configuración web pública está en `index.html`; no contiene claves de administrador. Las reglas publicadas están en `firebase/database.rules.json`.
+
+Las reglas exigen un invitado autenticado y el enlace aleatorio completo de la partida, impiden listar todas las partidas y validan el formato del tablero. Los enlaces caducan para nuevas escrituras a los 30 días; los registros no se eliminan automáticamente.
+
+Si modificas las reglas, publícalas también en Firebase Console → Realtime Database → Reglas. Subir el archivo a GitHub conserva la copia, pero no cambia por sí solo las reglas activas.
+
+Los cambios de la web publicados en la rama `main` se despliegan mediante GitHub Pages. Mantén actualizada la versión de caché en `service-worker.js` cuando publiques una nueva versión.
