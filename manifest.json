@@ -1,0 +1,20 @@
+{
+  "name": "Bingo Buby",
+  "short_name": "Bingo Buby",
+  "description": "Aplicación web para controlar una partida de bingo.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1422",
+  "theme_color": "#101725",
+  "orientation": "any",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any maskable"
+    }
+  ]
+}
