@@ -9,10 +9,13 @@ export function parseNumber(text) {
   return /^(?:[1-9]|[1-8][0-9]|90)$/.test(value) ? Number(value) : null;
 }
 
-export function readCandidate(data, size = OCR_SIZE) {
+export function readCandidate(data, size = OCR_SIZE, expectedDigits = null) {
   const text = String(data?.text ?? '').trim();
   const number = parseNumber(text);
-  if (number === null) return { number: null, blank: text === '', reason: 'Centra un solo número del 1 al 90.' };
+  if (number === null) return { number: null, blank: text === '', reason: 'Muestra un solo número del 1 al 90.' };
+  if (expectedDigits !== null && String(number).length !== expectedDigits) {
+    return { number: null, blank: false, reason: 'Muestra el número completo: falta una cifra o sobra otra.' };
+  }
   const words = (data.blocks || []).flatMap(block => (block.paragraphs || [])
     .flatMap(paragraph => (paragraph.lines || []).flatMap(line => line.words || [])))
     .filter(word => String(word.text || '').trim());
@@ -30,7 +33,7 @@ export function readCandidate(data, size = OCR_SIZE) {
   }
   const height = box.y1 - box.y0, cx = (box.x0 + box.x1) / 2, cy = (box.y0 + box.y1) / 2;
   if (height < size * .22 || Math.abs(cx - size / 2) > size * .24 || Math.abs(cy - size / 2) > size * .24) {
-    return { number: null, blank: false, reason: 'Acerca y centra el número dentro del recuadro.' };
+    return { number: null, blank: false, reason: 'Mantén el número completo y enfocado.' };
   }
   return { number, confidence, blank: false, reason: '' };
 }
