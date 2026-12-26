@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bingo-buby-v6';
+const CACHE_NAME = 'bingo-buby-v7';
 const APP_FILES = ['./', './index.html', './manifest.json', './service-worker.js', './icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -16,6 +16,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const requestUrl = new URL(event.request.url);
+  // Shared game responses must never be cached.
+  if (event.request.method !== 'GET' || requestUrl.origin !== self.location.origin) return;
   const isAppNavigation = event.request.mode === 'navigate' || requestUrl.pathname.endsWith('/index.html');
   if (isAppNavigation) {
     event.respondWith(
