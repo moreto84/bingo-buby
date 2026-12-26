@@ -1,0 +1,25 @@
+.vision-badge{font:600 10px system-ui;letter-spacing:.08em;text-transform:uppercase;color:#8ee9c3;margin-top:3px}
+.camera-panel{grid-template-rows:minmax(0,1fr) auto auto}
+.vision-bar{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:8px 0 0;min-width:0}
+.vision-status{font-size:12px;line-height:1.35;color:#b9c9de;margin:0;min-width:0}
+.vision-status[data-tone="success"]{color:#8ee9c3}
+.vision-status[data-tone="error"]{color:#ffb5a8}
+.vision-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.vision-actions button{min-height:36px;font-size:12px;padding:8px 10px}
+.vision-guide{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:var(--guide-side,62%);height:var(--guide-side,62%);border:2px solid #8ee9c3;border-radius:20px;pointer-events:none;box-shadow:0 0 0 100vmax #03101a30;z-index:1}
+.vision-guide[data-state="candidate"]{border-color:#ffc857}
+.vision-guide[data-state="locked"]{border-color:#65d6a5;background:#65d6a510}
+.vision-guide-label{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);background:#091727e6;color:#e3fff3;padding:4px 8px;border-radius:5px;font:600 11px system-ui;white-space:nowrap}
+.vision-progress{position:absolute;left:6px;right:6px;bottom:6px;height:4px;background:#d9ffed22;border-radius:5px;overflow:hidden}
+.vision-progress span{display:block;width:0;height:100%;background:#ffc857;transition:width .15s}
+.camera-fullscreen{z-index:3}
+.vision-help{margin-top:20px;padding-top:18px;border-top:1px solid #344761;font-size:13px;line-height:1.5;color:#b9c9de}
+.vision-help h3{margin:0;color:#f7f8fb;font-size:16px}
+.vision-help a{color:#8eccff}
+.vision-help p{margin:8px 0}
+.main-panel{height:calc(100dvh - 74px)}
+.panel.maximized .camera-frame{height:auto;min-height:0}
+.panel.maximized{height:100dvh;grid-template-rows:minmax(0,1fr) auto auto}
+@media(max-width:900px){.main-panel{height:calc(100dvh - 66px)}.vision-status{font-size:11px}}
+@media(max-width:900px) and (orientation:landscape){.main-panel{height:calc(100dvh - 56px)}.camera-panel{grid-template-rows:minmax(0,1fr) auto auto}.vision-bar{padding-top:5px;gap:5px}.vision-guide-label{font-size:10px}.vision-actions button{padding:5px 8px;min-height:30px;font-size:11px}.camera-zoom .small-label{display:none}.zoom-button{width:30px;height:30px}.vision-status{font-size:10px}.vision-badge{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.vision-progress span{transition:none}}
