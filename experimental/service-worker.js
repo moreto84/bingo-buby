@@ -1,5 +1,5 @@
-const CACHE = 'buby-vision-v1';
-const FILES = ['./', './index.html', './vision.css?v=1', './vision.mjs?v=1', './vision-core.mjs?v=1', './manifest.json', './icon.svg'];
+const CACHE = 'buby-vision-v2';
+const FILES = ['./', './index.html', './vision.css?v=2', './vision.mjs?v=2', './vision-core.mjs?v=2', './ball-locator.mjs?v=2', './manifest.json', './icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
 });
