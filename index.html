@@ -50,6 +50,6 @@ document.querySelector('#newGameBtn').addEventListener('click',()=>{if(!window.c
 const mainPanel=document.querySelector('#mainPanel'),divider=document.querySelector('#panelDivider');let dragging=false;divider.addEventListener('pointerdown',event=>{if(window.innerWidth<=900)return;dragging=true;divider.setPointerCapture(event.pointerId);document.body.style.cursor='col-resize'});divider.addEventListener('pointermove',event=>{if(!dragging)return;const rect=mainPanel.getBoundingClientRect(),left=Math.max(28,Math.min(72,(event.clientX-rect.left)/rect.width*100));mainPanel.style.gridTemplateColumns=`${left}% 8px ${100-left}%`});divider.addEventListener('pointerup',()=>{dragging=false;document.body.style.cursor=''});divider.addEventListener('pointercancel',()=>{dragging=false;document.body.style.cursor=''});window.addEventListener('resize',fitBoard);setZoom(1);renderBoard();
 setTimeout(()=>activateCamera('environment'),250);document.addEventListener('pointerdown',()=>{if(!cameraStream)activateCamera('environment')},{once:true});
   </script>
-  <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./service-worker.js').catch(()=>{});</script>
+  <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./service-worker.js').then(registration=>registration.update()).catch(()=>{});</script>
 </body>
 </html>
