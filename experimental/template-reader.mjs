@@ -1,4 +1,4 @@
-import { selectBall } from './ball-locator.mjs?v=3';
+import { selectBall } from './ball-locator.mjs?v=3.2';
 // A small nearest-template classifier learned from this physical set's glyphs.
 // Similarity is a shape score, not a probability. Ambiguous shapes are withheld.
 export const GLYPH_SIZE = 32;
