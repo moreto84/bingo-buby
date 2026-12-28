@@ -1,5 +1,8 @@
-import { RecognitionGate, readCandidate, imageDistance, enhanceContrast } from './vision-core.mjs?v=2';
-import { BALL_OCR_SIZE, locateBalls, selectBall, viewTransform, ballPixels, ballFingerprint, sameBall } from './ball-locator.mjs?v=2';
+import { RecognitionGate, readCandidate, imageDistance, enhanceContrast } from './vision-core.mjs?v=3';
+import { BALL_OCR_SIZE, locateBalls, selectBall, viewTransform, ballPixels, ballFingerprint, sameBall } from './ball-locator.mjs?v=3';
+
+import { chooseBall, confirmOcr } from './template-reader.mjs?v=3';
+import { BALL_TEMPLATES } from './ball-templates.mjs?v=3';
 
 const app = window.bingoVisionApp;
 const status = document.querySelector('#visionStatus');
@@ -8,7 +11,7 @@ const next = document.querySelector('#visionNext');
 const guide = document.querySelector('#visionGuide');
 const guideLabel = document.querySelector('#visionGuideLabel');
 const progress = document.querySelector('#visionProgress');
-const gate = new RecognitionGate();
+const gate = new RecognitionGate({ holdMs: 600, clearReads: 2, clearMs: 350, maxGapMs: 2500 });
 const canvas = document.createElement('canvas');
 
 const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -18,7 +21,7 @@ const ocrCtx = ocrCanvas.getContext('2d');
 let wanted = false, starting = false, running = false, worker = null, workerPromise = null;
 let libraryPromise = null, generation = 0, timer = null, lastFingerprint = null;
 let watchdog = null, inFlight = false, cancelRecognition = null, requestingCamera = false;
-let workerSession = 0, lastBall = null;
+let workerSession = 0, lastBall = null, fallbackMisses = 0, fallbackRetryAfter = 0, lastReaderMethod = null;
 
 function message(text, tone = '') { status.textContent = text; status.dataset.tone = tone; }
 function controls() {
@@ -58,7 +61,7 @@ async function getWorker() {
             message(`Preparando lector… ${Math.round((event.progress || 0) * 100)} %`);
           }
         },
-        errorHandler() { if (wanted && session === workerSession) stop('El lector se ha detenido. Pulsa Activar lectura para reintentarlo.', true); }
+        errorHandler() { if (session === workerSession) { fallbackRetryAfter = performance.now() + 30000; if (cancelRecognition) cancelRecognition(new Error('OCR no disponible')); } }
       }, { load_system_dawg: '0', load_freq_dawg: '0', load_number_dawg: '0', load_punc_dawg: '0' });
       let startupTimeout;
       const result = await Promise.race([creation, new Promise((resolve, reject) => {
@@ -84,7 +87,7 @@ function stop(text = 'Lectura pausada. Puedes seguir marcando a mano.', release 
   generation++;
   clearTimeout(timer); clearTimeout(watchdog); timer = watchdog = null;
   if (cancelRecognition) { cancelRecognition(new Error('Lectura cancelada')); cancelRecognition = null; }
-  gate.reset(); lastFingerprint = null; lastBall = null;
+  gate.reset(); lastFingerprint = null; lastBall = null; fallbackMisses = 0; lastReaderMethod = null;
   controls(); message(text);
   if (release && worker) { workerSession++; const old = worker; worker = null; workerPromise = null; old.terminate().catch(() => {}); }
 }
@@ -94,7 +97,7 @@ function invalidateView() {
   generation++; gate.interrupt(); lastFingerprint = null;
   if (running) { message('Ajustando encuadre…'); schedule(); }
 }
-function schedule(delay = 450) {
+function schedule(delay = 150) {
   clearTimeout(timer);
   if (running) timer = setTimeout(scan, delay);
 }
@@ -122,24 +125,37 @@ function capture() {
   ctx.drawImage(video, -video.videoWidth / 2, -video.videoHeight / 2);
   ctx.restore();
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const { ball, ambiguous } = selectBall(locateBalls(pixels, canvas.width, canvas.height));
+  const { ball, ambiguous, fast } = chooseBall(locateBalls(pixels, canvas.width, canvas.height), canvas.width, BALL_TEMPLATES);
   const image = ballFingerprint(pixels, canvas.width, canvas.height, ball || lastBall);
-  return { image, ball, ambiguous, pixels, stream: video.srcObject, rotation: app.rotation, zoom: app.zoom, context: app.context };
+  return { image, ball, ambiguous, fast, pixels, width: canvas.width, height: canvas.height, stream: video.srcObject, rotation: app.rotation, zoom: app.zoom, context: app.context };
 }
-async function recognizeFrame(activeWorker, frame) {
-  const pixels = ballPixels(frame.pixels, canvas.width, canvas.height, frame.ball);
+async function recognizeFrame(frame) {
+  const fast = frame.fast;
+  if (fast) { fallbackMisses = 0; return fast; }
+  fallbackMisses++;
+  if (!worker) {
+    if (fallbackMisses >= 2 && !workerPromise && performance.now() >= fallbackRetryAfter) {
+      getWorker().catch(() => {
+        fallbackRetryAfter = performance.now() + 30000;
+        if (running) message('OCR no disponible. Sigue activa la lectura rápida; ajusta la bola.');
+      });
+    }
+    return { number: null, blank: false, reason: workerPromise ? 'Lectura rápida dudosa. Preparando comprobación OCR…' : 'Gira un poco la bola o ajusta el enfoque.' };
+  }
+  const activeWorker = worker;
+  const pixels = ballPixels(frame.pixels, frame.width, frame.height, frame.ball);
   const draw = () => {
     const image = ocrCtx.createImageData(BALL_OCR_SIZE, BALL_OCR_SIZE);
     image.data.set(pixels.data); ocrCtx.putImageData(image, 0, 0);
   };
   draw();
   const primary = await activeWorker.recognize(ocrCanvas, {}, { text: true, blocks: true });
-  const first = readCandidate(primary.data, BALL_OCR_SIZE, frame.ball.expectedDigits);
-  if (first.number !== null) return first;
+  const first = confirmOcr(readCandidate(primary.data, BALL_OCR_SIZE, frame.ball.expectedDigits), frame.ball, frame.width, BALL_TEMPLATES);
+  if (first.number !== null) return { ...first, method: 'ocr' };
   // The same localized number, with color and ball shading removed.
   enhanceContrast(pixels); draw();
   const secondary = await activeWorker.recognize(ocrCanvas, {}, { text: true, blocks: true });
-  return readCandidate(secondary.data, BALL_OCR_SIZE, frame.ball.expectedDigits);
+  return { ...confirmOcr(readCandidate(secondary.data, BALL_OCR_SIZE, frame.ball.expectedDigits), frame.ball, frame.width, BALL_TEMPLATES), method: 'ocr' };
 }
 async function scan() {
   if (!running) return;
@@ -167,25 +183,26 @@ async function scan() {
     schedule(); return;
   }
   if (!frame.ball) {
-    gate.interrupt(); lastFingerprint = null; progress.style.width = '0%';
+    gate.interrupt(); lastFingerprint = null; fallbackMisses = 0; progress.style.width = '0%';
     message(frame.ambiguous ? 'Veo varias bolas parecidas. Muestra solo una en primer plano.' : 'Muestra una bola clara, con el número completo y enfocado.');
     schedule(); return;
   }
   const moving = lastFingerprint && (!sameBall(frame.ball, lastBall) || imageDistance(frame.image, lastFingerprint) > .12);
   lastFingerprint = frame.image; lastBall = frame.ball;
-  if (moving) { gate.interrupt(); message('Mantén la bola quieta y enfocada.'); schedule(); return; }
+  if (moving) { gate.interrupt(); fallbackMisses = 0; message('Mantén la bola quieta y enfocada.'); schedule(); return; }
   inFlight = true;
   try {
-    const activeWorker = worker;
     const result = await new Promise((resolve, reject) => {
       cancelRecognition = reject;
       watchdog = setTimeout(() => reject(new Error('La lectura tardó demasiado')), 15000);
-      recognizeFrame(activeWorker, frame).then(resolve, reject);
+      recognizeFrame(frame).then(resolve, reject);
     });
     clearTimeout(watchdog); watchdog = null;
     if (!running || current !== generation || document.hidden || app.settingsOpen ||
       app.context !== frame.context || app.video.srcObject !== frame.stream || app.rotation !== frame.rotation || app.zoom !== frame.zoom) return;
     const sample = result;
+    if (sample.method !== lastReaderMethod) { gate.interrupt(); lastReaderMethod = sample.method; }
+    gate.holdMs = sample.method === 'template' ? 600 : 1100;
     const decision = gate.observe(sample, frame.image, performance.now());
     guide.dataset.state = decision.state;
     progress.style.width = `${Math.round((decision.progress || 0) * 100)}%`;
@@ -206,7 +223,7 @@ async function scan() {
       message(decision.reason || 'Acerca una bola con el número recto y completo.');
     }
   } catch (error) {
-    if (current === generation) { console.warn('Bingo Buby: lector', error.message); stop('No se pudo leer. Pulsa Activar lectura para reintentarlo.', true); }
+    if (current === generation) { console.warn('Bingo Buby: lector', error.message); gate.interrupt(); workerSession++; const old = worker; worker = null; workerPromise = null; old?.terminate().catch(() => {}); fallbackRetryAfter = performance.now() + 30000; message('OCR no disponible. Sigue activa la lectura rápida; ajusta la bola.'); }
   } finally {
     cancelRecognition = null;
     clearTimeout(watchdog); watchdog = null;
@@ -217,7 +234,7 @@ async function scan() {
 async function start() {
   if (wanted) { stop(); return; }
   wanted = starting = true; const current = ++generation;
-  gate.reset(); lastFingerprint = null; lastBall = null; controls(); message('Preparando lector. La primera vez puede tardar unos segundos…');
+  gate.reset(); lastFingerprint = null; lastBall = null; fallbackMisses = 0; lastReaderMethod = null; controls(); message('Iniciando lectura rápida…');
   try {
     if (!app.video.srcObject?.getVideoTracks?.().some(track => track.readyState === 'live')) {
       requestingCamera = true;
@@ -227,8 +244,8 @@ async function start() {
     if (!app.video.srcObject?.getVideoTracks?.().some(track => track.readyState === 'live')) {
       stop('Permite el acceso a la cámara y pulsa Activar lectura.'); return;
     }
-    // The creation promise is reused if the user pauses during the download.
-    await getWorker();
+    // The bundled glyph model starts immediately; OCR downloads only if needed.
+    await Promise.resolve();
     if (!wanted || current !== generation) return;
     running = true; starting = false; controls(); message('Muestra una bola con el número recto y completo.'); schedule(0);
   } catch (error) {
@@ -241,7 +258,7 @@ function resizeGuide() {
 }
 toggle.addEventListener('click', start);
 next.addEventListener('click', () => {
-  generation++; gate.reset(); lastFingerprint = null; lastBall = null; next.hidden = true;
+  generation++; gate.reset(); lastFingerprint = null; lastBall = null; fallbackMisses = 0; lastReaderMethod = null; next.hidden = true;
   guideLabel.textContent = 'Buscando bola'; message('Muestra la siguiente bola.'); schedule();
 });
 window.addEventListener('bingo-round-change', () => stop('Partida cambiada. Retira la bola anterior y vuelve a activar la lectura.'));
