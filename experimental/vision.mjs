@@ -1,8 +1,8 @@
-import { RecognitionGate, readCandidate, imageDistance, enhanceContrast } from './vision-core.mjs?v=3';
-import { BALL_OCR_SIZE, locateBalls, selectBall, viewTransform, ballPixels, ballFingerprint, sameBall } from './ball-locator.mjs?v=3';
+import { RecognitionGate, readCandidate, imageDistance, enhanceContrast } from './vision-core.mjs?v=3.2';
+import { BALL_OCR_SIZE, locateBalls, selectBall, viewTransform, ballPixels, ballFingerprint, sameBall } from './ball-locator.mjs?v=3.2';
 
-import { chooseBall, confirmOcr } from './template-reader.mjs?v=3';
-import { BALL_TEMPLATES } from './ball-templates.mjs?v=3';
+import { chooseBall, confirmOcr } from './template-reader.mjs?v=3.2';
+import { BALL_TEMPLATES } from './ball-templates.mjs?v=3.2';
 
 const app = window.bingoVisionApp;
 const status = document.querySelector('#visionStatus');
@@ -92,7 +92,8 @@ function stop(text = 'Lectura pausada. Puedes seguir marcando a mano.', release 
   if (release && worker) { workerSession++; const old = worker; worker = null; workerPromise = null; old.terminate().catch(() => {}); }
 }
 function invalidateView() {
-  // Ignore a result captured before zoom, rotation or camera changes.
+  // Ignore a result captured before zoom, rotation, mirror or camera changes.
+  guide.hidden = true;
   if (!running) return;
   generation++; gate.interrupt(); lastFingerprint = null;
   if (running) { message('Ajustando encuadre…'); schedule(); }
@@ -104,7 +105,9 @@ function schedule(delay = 150) {
 function showBall(ball) {
   guide.hidden = !running || !ball;
   if (!ball) return;
-  guide.style.left = `${ball.cx / canvas.width * 100}%`;
+  // Recognition uses normal digits; only the guide follows the mirrored preview.
+  const horizontal = ball.cx / canvas.width;
+  guide.style.left = `${(app.mirrored ? 1 - horizontal : horizontal) * 100}%`;
   guide.style.top = `${ball.cy / canvas.height * 100}%`;
   guide.style.width = `${ball.radius * 2 / canvas.width * 100}%`;
   guide.style.height = `${ball.radius * 2 / canvas.height * 100}%`;
@@ -121,13 +124,15 @@ function capture() {
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.save();
   ctx.translate(canvas.width / 2, canvas.height / 2);
+  // CSS mirrors the preview after rotation. drawImage reads the original video
+  // pixels, so both template recognition and OCR retain normal digit order.
   ctx.rotate(transform.angle); ctx.scale(transform.scale, transform.scale);
   ctx.drawImage(video, -video.videoWidth / 2, -video.videoHeight / 2);
   ctx.restore();
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const { ball, ambiguous, fast } = chooseBall(locateBalls(pixels, canvas.width, canvas.height), canvas.width, BALL_TEMPLATES);
   const image = ballFingerprint(pixels, canvas.width, canvas.height, ball || lastBall);
-  return { image, ball, ambiguous, fast, pixels, width: canvas.width, height: canvas.height, stream: video.srcObject, rotation: app.rotation, zoom: app.zoom, context: app.context };
+  return { image, ball, ambiguous, fast, pixels, width: canvas.width, height: canvas.height, stream: video.srcObject, rotation: app.rotation, zoom: app.zoom, mirrored: app.mirrored, context: app.context };
 }
 async function recognizeFrame(frame) {
   const fast = frame.fast;
@@ -162,7 +167,12 @@ async function scan() {
   // One worker, one image at a time; no growing queue on slower phones.
   if (inFlight) { schedule(); return; }
   const current = generation;
-  if (document.hidden || app.settingsOpen) { stop('Lectura pausada. Pulsa Activar lectura para continuar.'); return; }
+  if (document.hidden) { stop('Lectura pausada. Pulsa Activar lectura en Configuración para continuar.'); return; }
+  if (app.settingsOpen) {
+    gate.interrupt(); lastFingerprint = null; guide.hidden = true;
+    message('Lectura en espera mientras Configuración está abierta. Cierra el menú para continuar.');
+    schedule(); return;
+  }
   if (!app.ready) { gate.interrupt(); message('Esperando conexión con la partida…'); schedule(); return; }
   let frame;
   try { frame = capture(); }
@@ -199,7 +209,7 @@ async function scan() {
     });
     clearTimeout(watchdog); watchdog = null;
     if (!running || current !== generation || document.hidden || app.settingsOpen ||
-      app.context !== frame.context || app.video.srcObject !== frame.stream || app.rotation !== frame.rotation || app.zoom !== frame.zoom) return;
+      app.context !== frame.context || app.video.srcObject !== frame.stream || app.rotation !== frame.rotation || app.zoom !== frame.zoom || app.mirrored !== frame.mirrored) return;
     const sample = result;
     if (sample.method !== lastReaderMethod) { gate.interrupt(); lastReaderMethod = sample.method; }
     gate.holdMs = sample.method === 'template' ? 600 : 1100;
@@ -233,6 +243,7 @@ async function scan() {
 }
 async function start() {
   if (wanted) { stop(); return; }
+  app.closeSettings();
   wanted = starting = true; const current = ++generation;
   gate.reset(); lastFingerprint = null; lastBall = null; fallbackMisses = 0; lastReaderMethod = null; controls(); message('Iniciando lectura rápida…');
   try {
@@ -264,7 +275,13 @@ next.addEventListener('click', () => {
 window.addEventListener('bingo-round-change', () => stop('Partida cambiada. Retira la bola anterior y vuelve a activar la lectura.'));
 window.addEventListener('bingo-camera-changing', () => { if (wanted && !requestingCamera) stop('Cámara cambiada. Pulsa Activar lectura cuando esté enfocada.'); });
 window.addEventListener('bingo-view-change', invalidateView);
-document.querySelector('#settingsBtn').addEventListener('click', () => { if (wanted) stop('Lectura pausada mientras ajustas la configuración.'); });
+window.addEventListener('bingo-settings-opening', () => {
+  if (starting) { stop('Inicio de lectura cancelado. Puedes activarla desde este menú.'); return; }
+  // Discard pre-dialog results even if the dialog closes before OCR completes.
+  // Keep the active switch so Pause remains usable in Settings.
+  generation++; gate.interrupt(); lastFingerprint = null; guide.hidden = true;
+  if (wanted) message('Lectura en espera mientras Configuración está abierta.');
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden && wanted) stop('Lectura pausada al salir de la aplicación. Pulsa Activar lectura para continuar.'); });
 window.addEventListener('pagehide', () => stop('Lectura pausada.', true));
 new ResizeObserver(resizeGuide).observe(app.frame);
